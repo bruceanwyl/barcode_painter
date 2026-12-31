@@ -107,6 +107,56 @@ void main() {
       }
     },
   );
+  testWidgets('human-readable text is centred under the complete barcode', (
+    tester,
+  ) async {
+    for (final type in [39, 93]) {
+      for (final alignment in BarcodeAlignment.values) {
+        for (final canvasWidth in [120, 180, 480]) {
+          final BarcodePainter painter = type == 39
+              ? Code39Painter(
+                  data: 'HHHHH',
+                  lineWidth: 2,
+                  height: 60,
+                  fontSize: 10,
+                  showText: true,
+                  horizontalAlignment: alignment,
+                )
+              : Code93Painter(
+                  data: 'HHHHH',
+                  lineWidth: 2,
+                  height: 60,
+                  fontSize: 10,
+                  showText: true,
+                  horizontalAlignment: alignment,
+                );
+          final pixels = (await tester.runAsync(
+            () => rasterise(painter, canvasWidth, 60),
+          ))!;
+          final barXs = <int>[];
+          final textXs = <int>[];
+          for (int x = 0; x < canvasWidth; x++) {
+            if (opaqueBlack(pixels, canvasWidth, x, 10)) {
+              barXs.add(x);
+            }
+            if (Iterable<int>.generate(
+              12,
+              (i) => i + 48,
+            ).any((y) => opaqueBlack(pixels, canvasWidth, x, y))) {
+              textXs.add(x);
+            }
+          }
+          expect(barXs, isNotEmpty);
+          expect(textXs, isNotEmpty);
+          expect(
+            (textXs.first + textXs.last) / 2,
+            closeTo((barXs.first + barXs.last) / 2, 1.5),
+            reason: 'Code $type, $alignment, width $canvasWidth',
+          );
+        }
+      }
+    }
+  });
   testWidgets('invalid barcode shows an error instead of painting', (
     tester,
   ) async {

@@ -6,7 +6,8 @@ public package entry point. Tests cover the encoding decisions separately from
 raster geometry and widget interaction.
 
 - Package static analysis: no issues.
-- Package: 14 tests passing (four historical cases retained with ten new regression cases).
+- Package: 15 tests passing (four historical cases retained with eleven new regression cases).
+- Raster regression verifies text centred on both barcode formats at three canvas widths and all three horizontal alignments.
 - Example static analysis: no issues.
 - Example: two widget tests pass, including live valid/invalid state, reset and a 390-pixel phone-width layout. Optional screenshot capture also passed.
 - Release web build: successful using local web resources.

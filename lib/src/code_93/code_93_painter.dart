@@ -191,14 +191,12 @@ class Code93Painter extends BarcodePainter {
 
       // Optionally, paint the barcode text
       if (showText) {
-        // Reset our position to 1.5 barcode characters from the origin
-        // of the barcode. With alignment, this is additionally offset by
-        // the value of paintStart.
-        // Remember that each Code93 barcode character consists of 9 bars and
-        // there are two checksum characters as well.
-        // All of this effort will space the text characters nicely as well as
-        // aligning the center of the text with the center of the barcode.
-        double charCenter = scaledLineWidth * 9 * 1.5 + paintStart;
+        // Centre the human-readable data over the complete rendered barcode,
+        // including the start/stop symbols and any checksum or terminal bars.
+        // Retain the symbol pitch when spacing the visible data characters.
+        final double charPitch = 9 * scaledLineWidth;
+        double charCenter =
+            paintStart + (paintWidth - (data.length - 1) * charPitch) / 2;
         TextStyle textStyle = TextStyle(
           color: this.foregroundColor,
           fontSize: this.fontSize,
@@ -212,17 +210,17 @@ class Code93Painter extends BarcodePainter {
           );
           textPainter.layout();
           //  After layout(), we can determine how wide the character is...
-          double minIntrinsicWidth = textPainter.minIntrinsicWidth;
+          double textWidth = textPainter.width;
           //  ... and offset the character to the left by half of its width so
-          //      that it is neatly centered underneath the barcode character.
-          double dx = charCenter - minIntrinsicWidth / 2.0;
+          //      that each glyph is centred on its position in the text.
+          double dx = charCenter - textWidth / 2.0;
           canvas.save();
           canvas.clipRect(Rect.fromLTWH(0, 0, size.width, size.height));
           textPainter.paint(canvas, Offset(dx, lineTop + lineHeight));
           canvas.restore();
           textPainter.dispose();
           // move to the center of the next character position
-          charCenter += 9 * scaledLineWidth;
+          charCenter += charPitch;
         }
       }
     }
