@@ -1,4 +1,4 @@
-import 'package:barcode_painter/src/code_93/code_93.dart';
+import 'package:barcode_painter/barcode_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -23,8 +23,10 @@ void main() {
     Code93 barcode93 = Code93(data);
     int checksumC = barcode93.checkSumC;
     expect(barcode93.hasError, true);
-    expect(barcode93.lastErrorMessage,
-        "Failed to find a Code93 encoding for the character [e]");
+    expect(
+      barcode93.lastErrorMessage,
+      "Failed to find a Code93 encoding for the character [e]",
+    );
     expect(checksumC, 0);
   });
 
@@ -34,8 +36,10 @@ void main() {
     Code93 barcode93 = Code93(data);
     int checksumC = barcode93.checkSumK;
     expect(barcode93.hasError, true);
-    expect(barcode93.lastErrorMessage,
-        "Failed to find a Code93 encoding for the character [e]");
+    expect(
+      barcode93.lastErrorMessage,
+      "Failed to find a Code93 encoding for the character [e]",
+    );
     expect(checksumC, 0);
   });
 }

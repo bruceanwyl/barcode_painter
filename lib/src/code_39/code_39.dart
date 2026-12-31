@@ -1,3 +1,4 @@
+// Portions derived from barcode.flutter (BSD-2-Clause); see licenses/barcode.flutter-BSD-2-Clause.txt.
 import 'package:barcode_painter/src/common/bar_encoding_dto.dart';
 
 /// Takes a String value on construction and encodes it into a:
@@ -9,7 +10,7 @@ class Code39 {
 
   BarEncodingDTO get encodedStartCharacter => _startEncoding;
   BarEncodingDTO get encodedStopCharacter => _stopEncoding;
-  BarEncodingDTO getCharacterEncoding(String character) {
+  BarEncodingDTO? getCharacterEncoding(String character) {
     return _getCharacterEncoding(character);
   }
 
@@ -33,7 +34,7 @@ class Code39 {
   void _buildBarcodeTable() {
     _hasError = false;
     _lastErrorMessage = "";
-    BarEncodingDTO dto;
+    BarEncodingDTO? dto;
 
     // Add the encoding for the start character
     _barcode.add(encodedStartCharacter);
@@ -84,11 +85,13 @@ class Code39 {
     return (bitMask & (barEncoding << position)) == bitMask;
   }
 
-  BarEncodingDTO _getCharacterEncoding(String character) {
-    return _encodingTable.firstWhere(
-      (item) => item.character == character,
-      orElse: () => null,
-    );
+  BarEncodingDTO? _getCharacterEncoding(String character) {
+    for (final entry in _encodingTable) {
+      if (entry.character == character) {
+        return entry;
+      }
+    }
+    return null;
   }
 
   /// A table of each character that can be represented in Code39.
