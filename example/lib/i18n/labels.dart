@@ -19,6 +19,10 @@ abstract final class Labels {
   static const module = 'Module width';
   static const height = 'Bar height';
   static const width = 'Canvas width';
+  static const canvasHeight = 'Canvas height';
+  static const details = 'Encoding details';
+  static String canvasSize(int width, int height, int scale) =>
+      '$width × $height px · $scale% scale';
   static const align = 'Horizontal alignment';
   static const alignVertical = 'Vertical alignment';
   static const human = 'Show human-readable text';

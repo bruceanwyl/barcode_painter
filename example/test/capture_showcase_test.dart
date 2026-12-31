@@ -14,7 +14,7 @@ void main() {
   testWidgets('capture the actual workbench render for the README', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1440, 1120);
+    tester.view.physicalSize = const Size(1440, 1240);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -59,16 +59,28 @@ void main() {
     // browser separately verifies the human-readable text style.
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
-    final boundary =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    await tester.runAsync(() async {
-      final image = await boundary.toImage(pixelRatio: 1);
-      final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-      final directory = Directory('../docs/screenshots');
-      await directory.create(recursive: true);
-      await File('${directory.path}/workbench.png')
-          .writeAsBytes(data.buffer.asUint8List());
-      image.dispose();
-    });
+    Future<void> save(String name) async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 1);
+        final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        final directory = Directory('../docs/screenshots');
+        await directory.create(recursive: true);
+        await File('${directory.path}/$name.png')
+            .writeAsBytes(data.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+
+    await save('workbench');
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('Canvas width')));
+    await tester.pumpAndSettle();
+    final slider = find.byKey(const ValueKey('Canvas width'));
+    tester.widget<Slider>(slider).onChanged!(520);
+    await tester.pumpAndSettle();
+    await save('workbench-mobile');
   }, skip: !capture || sdk.isEmpty);
 }

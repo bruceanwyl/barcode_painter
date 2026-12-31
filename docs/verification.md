@@ -9,10 +9,10 @@ raster geometry and widget interaction.
 - Package: 20 tests passing, plus the optional rendered-vector export.
 - Raster regressions verify text centring for all seven formats, scaled widths and every horizontal alignment. New formats also verify quiet zones.
 - Example static analysis: no issues.
-- Example: three widget tests pass, including all seven format choices, invalid input, reset and a 390-pixel phone-width layout.
+- Example: six widget tests pass, including all seven format choices, invalid input, reset, a 390-pixel phone-width layout, keyboard-sized space, fixed preview during control scrolling and resizing, and two-column desktop layout. Resize tests verify actual 600/180 width and 300/90 height ratios and unchanging preview/control rectangles.
 - Release web build: successful using local web resources.
 - Local browser: verified the original Code 39/93 rendering and the updated seven-format dropdown; UPC-E rendered its automatically completed value 04252614.
-- Physical iPhone 12: signed native release-mode example build 1.1.0+2 installed and launched successfully in a temporary modern iOS runner using personal signing. No device interaction or physical scanning certification is implied.
+- Physical iPhone 12: signed native release-mode example build 1.1.0+3 installed and launched successfully in a temporary modern iOS runner using personal signing. No device interaction or physical scanning certification is implied.
 
 The code has not been physically scanner-certified; Android builds and public hosted deployment remain outside this verification. Flutter reported a
 nonblocking generated web build font-family warning for unused CupertinoIcons.
@@ -39,6 +39,6 @@ flutter test test/capture_showcase_test.dart \
   --dart-define=FLUTTER_SDK="$FLUTTER_SDK"
 ```
 
-The optional test renders the actual workbench at 1440 × 1120 using SDK fonts
-and writes `docs/screenshots/workbench.png`. The text overlay is switched off
+The optional test renders the actual workbench at 1440 × 1240 and 390 × 844 using SDK fonts
+and writes `docs/screenshots/workbench.png` and `docs/screenshots/workbench-mobile.png`. The text overlay is switched off
 for this capture; the Chrome interaction separately confirmed readable text.

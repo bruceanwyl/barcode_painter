@@ -3,6 +3,7 @@
 - Add Code 128 (ASCII A/B/C), EAN-8, EAN-13, UPC-A and UPC-E encoders and painters.
 - Validate retail check digits and UPC-E zero suppression; preserve quiet zones and centred human-readable labels.
 - Add all seven formats to the workbench; verify independent decoding of eight rendered PNG vectors.
+- Keep the narrow-screen preview fixed while configuration scrolls independently; use proportionate logical canvas width and height with a stable viewport and scale readout.
 
 - Migrate the existing Code 39 and Code 93 package and example to null-safe Dart and modern Flutter.
 - Preserve upstream attribution and both applicable BSD licences.

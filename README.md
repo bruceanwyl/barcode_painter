@@ -4,11 +4,13 @@ A small, object-oriented Flutter package for encoding and painting **seven linea
 
 ![Interactive EAN-13 preview and rendering controls, text overlay disabled](docs/screenshots/workbench.png)
 
-The screenshot is captured from the actual Flutter workbench widget at a desktop viewport, with the human-readable overlay switched off.
+The screenshots are captured from the actual Flutter workbench widget, with the human-readable overlay switched off. On narrow screens the preview remains visible as the controls scroll independently:
+
+<img src="docs/screenshots/workbench-mobile.png" width="390" alt="Mobile live barcode preview with independently scrolling canvas and alignment controls">
 
 ## Try the workbench
 
-The example lets you change the barcode format and data, inspect the checksum values, and adjust the requested module width, canvas width, bar height, colour, alignment and text. Invalid input produces a visible diagnostic instead of partial bars.
+The example lets you change the barcode format and data, inspect the checksum values, and adjust the requested module width, canvas width and height, bar height, colour, alignment and text. Invalid input produces a visible diagnostic instead of partial bars. The preview uses a scale fixed by the maximum supported logical canvas dimensions, so resizing the canvas changes its proportional on-screen bounds without resizing the viewport; a readout reports both dimensions and preview scale.
 
 ```sh
 git clone https://github.com/bruceanwyl/barcode_painter.git
