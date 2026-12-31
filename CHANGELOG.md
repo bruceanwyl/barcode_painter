@@ -12,6 +12,6 @@
 - Replace placeholder tabs with an interactive web workbench.
 - Document SDK requirements, API changes and limitations; no package publication yet.
 
-## [0.0.1] - TODO: Add release date.
+## 0.0.1
 
-* TODO: Describe initial release.
+- Initial Code 39 and Code 93 encoding and painting APIs.
