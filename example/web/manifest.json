@@ -1,0 +1,19 @@
+{
+  "name": "Barcode Painter",
+  "short_name": "Barcode Painter",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f3f7f5",
+  "theme_color": "#1f746b",
+  "description": "Interactive Code 39 and Code 93 rendering workbench.",
+  "orientation": "any",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/barcode.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

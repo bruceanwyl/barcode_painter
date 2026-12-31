@@ -1,3 +1,4 @@
+// Portions derived from barcode.flutter (BSD-2-Clause); see licenses/barcode.flutter-BSD-2-Clause.txt.
 import 'package:flutter/rendering.dart';
 
 import '../common/barcode_painter.dart';
@@ -44,8 +45,9 @@ class Code93Painter extends BarcodePainter {
   /// The default is 15.0
   final double fontSize;
 
-  /// A callback that if provided, will receive any error messages from here.
-  final BarcodeError onError;
+  /// Retained for source compatibility; painting does not invoke callbacks.
+  /// Read [hasError] and [lastErrorMessage] instead.
+  final BarcodeError? onError;
 
   /// The preferred width of the barcode.
   ///
@@ -72,7 +74,7 @@ class Code93Painter extends BarcodePainter {
 
   /// Creates a CustomPainter that can paint a Code93 format barcode.
   Code93Painter({
-    this.data,
+    required this.data,
     this.lineWidth = 2.0,
     double height = 100.0,
     this.foregroundColor = const Color(0xFF000000),
@@ -94,6 +96,9 @@ class Code93Painter extends BarcodePainter {
   /// Paints the barcode.
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || lineWidth <= 0 || height <= 0) {
+      return;
+    }
     Paint painter = Paint()..style = PaintingStyle.fill;
     double scaledLineWidth = lineWidth;
     double lineLeft = 0.0;
@@ -151,7 +156,12 @@ class Code93Painter extends BarcodePainter {
       //
       // Now we can fill the area to be painted with the backgroundColor.
       //
-      Rect rect = Rect.fromLTWH(paintStart, lineTop, paintWidth, height);
+      Rect rect = Rect.fromLTWH(
+        paintStart,
+        lineTop,
+        paintWidth,
+        height.clamp(0.0, size.height),
+      );
       painter.color = this.backgroundColor;
       canvas.drawRect(rect, painter);
       //
@@ -162,7 +172,10 @@ class Code93Painter extends BarcodePainter {
       // We remove an additional 20% of the fontSize value, to get similar
       // spacing above and below the text.
       //
-      double lineHeight = showText ? height - 1.2 * this.fontSize : height;
+      double lineHeight = (showText ? height - 1.2 * fontSize : height).clamp(
+        0.0,
+        size.height,
+      );
       lineLeft = paintStart;
       painter.color = this.foregroundColor;
       _code93.getLinesAsBool().forEach((printBarcode) {
@@ -178,19 +191,17 @@ class Code93Painter extends BarcodePainter {
 
       // Optionally, paint the barcode text
       if (showText) {
-        // Reset our position to 2.5 barcode characters from the origin
-        // of the barcode. With alignment, this is additionally offset by
-        // the value of paintStart.
-        // Remember that each Code93 barcode character consists of 9 bars and
-        // there are two checksum characters as well.
-        // All of this effort will space the text characters nicely as well as
-        // aligning the center of the text with the center of the barcode.
-        double charCenter = scaledLineWidth * 9 * 2.5 + paintStart;
+        // Centre the human-readable data over the complete rendered barcode,
+        // including the start/stop symbols and any checksum or terminal bars.
+        // Retain the symbol pitch when spacing the visible data characters.
+        final double charPitch = 9 * scaledLineWidth;
+        double charCenter =
+            paintStart + (paintWidth - (data.length - 1) * charPitch) / 2;
         TextStyle textStyle = TextStyle(
           color: this.foregroundColor,
           fontSize: this.fontSize,
         );
-        for (int i = 0; i < data.length; i++) {
+        for (int i = 0; i < data.length && lineHeight < size.height; i++) {
           TextSpan span = TextSpan(style: textStyle, text: data[i]);
           TextPainter textPainter = TextPainter(
             text: span,
@@ -199,28 +210,40 @@ class Code93Painter extends BarcodePainter {
           );
           textPainter.layout();
           //  After layout(), we can determine how wide the character is...
-          double minIntrinsicWidth = textPainter.minIntrinsicWidth;
+          double textWidth = textPainter.width;
           //  ... and offset the character to the left by half of its width so
-          //      that it is neatly centered underneath the barcode character.
-          double dx = charCenter - minIntrinsicWidth / 2.0;
+          //      that each glyph is centred on its position in the text.
+          double dx = charCenter - textWidth / 2.0;
+          canvas.save();
+          canvas.clipRect(Rect.fromLTWH(0, 0, size.width, size.height));
           textPainter.paint(canvas, Offset(dx, lineTop + lineHeight));
+          canvas.restore();
+          textPainter.dispose();
           // move to the center of the next character position
-          charCenter += 9 * scaledLineWidth;
+          charCenter += charPitch;
         }
       }
     }
   }
 
-  /// Always returns false for this implementation because
-  /// the data cannot change.
+  /// Repaint when a replacement painter changes the rendered barcode.
   @override
   bool shouldRepaint(CustomPainter oldDelegate) {
-    return false;
+    return oldDelegate is! Code93Painter ||
+        oldDelegate.data != data ||
+        oldDelegate.lineWidth != lineWidth ||
+        oldDelegate.height != height ||
+        oldDelegate.foregroundColor != foregroundColor ||
+        oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.showText != showText ||
+        oldDelegate.fontSize != fontSize ||
+        oldDelegate.horizontalAlignment != horizontalAlignment ||
+        oldDelegate.verticalAlignment != verticalAlignment;
   }
 
   //
   // private attributes and methods
   //
-  double _preferredWidth;
-  Code93 _code93;
+  late final double _preferredWidth;
+  late final Code93 _code93;
 }

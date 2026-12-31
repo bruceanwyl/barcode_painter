@@ -16,7 +16,7 @@ enum BarcodeAlignment { start, center, end }
 /// It also indicates whether the barcode that it is going to paint
 /// has an error condition or not.
 abstract class BarcodePainter extends CustomPainter {
-  BarcodePainter({this.height});
+  BarcodePainter({required this.height});
 
   /// The preferred, or minimum, width of the Canvas that can fit the bars
   /// representing the data at the line width specified (by the subclass)

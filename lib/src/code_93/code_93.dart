@@ -1,3 +1,4 @@
+// Portions derived from barcode.flutter (BSD-2-Clause); see licenses/barcode.flutter-BSD-2-Clause.txt.
 import '../common/bar_encoding_dto.dart';
 
 /// Takes a String value on construction and encodes it into a:
@@ -9,7 +10,7 @@ class Code93 {
 
   BarEncodingDTO get encodedStartCharacter => _startEncoding;
   BarEncodingDTO get encodedStopCharacter => _stopEncoding;
-  BarEncodingDTO getCharacterEncoding(String character) {
+  BarEncodingDTO? getCharacterEncoding(String character) {
     return _getCharacterEncoding(character);
   }
 
@@ -46,7 +47,7 @@ class Code93 {
   void _buildBarcodeTable() {
     _hasError = false;
     _lastErrorMessage = "";
-    BarEncodingDTO dto;
+    BarEncodingDTO? dto;
 
     // Add the encoding for the start character
     _barcodeTable.add(encodedStartCharacter);
@@ -119,88 +120,46 @@ class Code93 {
   }
 
   int _checkSumC() {
-    //
-    // If we already have found an error in the data,
-    // there is no point to continue here.
-    //
-    if (this._hasError) {
+    if (_hasError) {
       return 0;
     }
-
-    int weight = 0;
-    int weightedSum = 0;
-    int total = 0;
-
-    this.data.split('').reversed.forEach((String character) {
-      BarEncodingDTO dto = getCharacterEncoding(character);
-
-      // Not expecting this to ever happen but...
-      if (dto == null) {
-        this._hasError = true;
-        this._lastErrorMessage =
-            "Could not find a Code93 encoding for character=$character";
-      }
-
-      // generates a continuous sequence 1..20 followed by 1..20 etc etc
-      weight = ++weight <= 20 ? weight : 1;
-      weightedSum = dto.value * weight;
-      total += weightedSum;
-    });
-
-    if (this._hasError) {
-      return 0;
-    } else {
-      return total % 47;
-    }
+    return _weightedChecksum(_dataValues(), 20);
   }
 
   int _checkSumK() {
-    //
-    // If we already have found an error in the data,
-    // there is no point to continue here.
-    //
-    if (this._hasError) {
+    if (_hasError) {
       return 0;
     }
-
-    int weight = 0;
-    int weightedSum = 0;
-    int total = 0;
-
-    BarEncodingDTO dto;
-    // The first values come from checksumC
-    int checksum = this.checkSumC;
-    dto = _getEncodingForValue(checksum);
-    // Not expecting this to ever happen but...
-    if (dto == null) {
-      this._hasError = true;
-      this._lastErrorMessage =
-          "Could not find a Code93 encoding with value=$checksum";
+    final values = _dataValues();
+    if (_hasError) {
+      return 0;
     }
-    // generates a continuous sequence 1..15 followed by 1..15 etc etc
-    weight = ++weight <= 15 ? weight : 1;
-    weightedSum = dto.value * weight;
-    total += weightedSum;
+    return _weightedChecksum([...values, _weightedChecksum(values, 20)], 15);
+  }
 
-    // Now we work on the data.
-    this.data.split('').reversed.forEach((String character) {
-      BarEncodingDTO dto = getCharacterEncoding(character);
-      // Not expecting this to ever happen but...
-      if (dto == null) {
-        this._hasError = true;
-        this._lastErrorMessage =
-            "Could not find a Code93 encoding for character=$character";
+  List<int> _dataValues() {
+    final values = <int>[];
+    for (final character in data.split('')) {
+      final encoding = _getCharacterEncoding(character);
+      if (encoding == null) {
+        _hasError = true;
+        _lastErrorMessage =
+            'Could not find a Code93 encoding for character=$character';
+        return [];
       }
-      // generates a continuous sequence 1..15 followed by 1..15 etc etc
-      weight = ++weight <= 15 ? weight : 1;
-      weightedSum = dto.value * weight;
-      total += weightedSum;
-    });
-    if (this._hasError) {
-      return 0;
-    } else {
-      return total % 47;
+      values.add(encoding.value);
     }
+    return values;
+  }
+
+  int _weightedChecksum(List<int> values, int weightLimit) {
+    var total = 0;
+    var weight = 1;
+    for (final value in values.reversed) {
+      total += value * weight;
+      weight = weight == weightLimit ? 1 : weight + 1;
+    }
+    return total % 47;
   }
 
   bool _bitIsSet(int position, int barEncoding) {
@@ -208,18 +167,28 @@ class Code93 {
     return (bitMask & (barEncoding << position)) == bitMask;
   }
 
-  BarEncodingDTO _getCharacterEncoding(String character) {
-    return _encodingTable.firstWhere(
-      (item) => item.character == character,
-      orElse: () => null,
-    );
+  BarEncodingDTO? _getCharacterEncoding(String character) {
+    for (final entry in _encodingTable) {
+      if (entry.character == character) {
+        return entry;
+      }
+    }
+    return null;
   }
 
-  BarEncodingDTO _getEncodingForValue(int value) {
-    return _encodingTable.firstWhere(
-      (item) => item.value == value,
-      orElse: () => null,
-    );
+  BarEncodingDTO? _getEncodingForValue(int value) {
+    for (final entry in _encodingTable) {
+      if (entry.value == value) {
+        return entry;
+      }
+    }
+    return switch (value) {
+      43 => BarEncodingDTO('shift-dollar', 0x126, 43),
+      44 => BarEncodingDTO('shift-percent', 0x1da, 44),
+      45 => BarEncodingDTO('shift-slash', 0x1d6, 45),
+      46 => BarEncodingDTO('shift-plus', 0x132, 46),
+      _ => null,
+    };
   }
 
   /// A table with one row for each character that can be represented
@@ -288,12 +257,18 @@ class Code93 {
   List<BarEncodingDTO> _barcodeTable = [];
 
   /// The start character for a Code93 barcode.
-  final BarEncodingDTO _startEncoding =
-      BarEncodingDTO('*', 0x15e, 43); //  101011110;
+  final BarEncodingDTO _startEncoding = BarEncodingDTO(
+    '*',
+    0x15e,
+    47,
+  ); //  101011110;
 
   /// The stop character for a Code93 barcode.
-  final BarEncodingDTO _stopEncoding =
-      BarEncodingDTO('*', 0x15e, 43); //  101011110
+  final BarEncodingDTO _stopEncoding = BarEncodingDTO(
+    '*',
+    0x15e,
+    47,
+  ); //  101011110
 
   // Value may change in _buildBarcodeTable() or during checksum calculations
   bool _hasError = false;

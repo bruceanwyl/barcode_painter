@@ -26,9 +26,11 @@ class BarcodeCanvas extends StatelessWidget {
   ///
   /// If the canvas size is narrower than the preferred width of the barcode,
   /// the CustomPainter will scale the line width down so that the barcode fits.
-  const BarcodeCanvas({Key key, @required this.painter, this.showErrors = true})
-      : assert(painter != null),
-        super(key: key);
+  const BarcodeCanvas({
+    super.key,
+    required this.painter,
+    this.showErrors = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +52,7 @@ class BarcodeCanvas extends StatelessWidget {
         // boundaries of your canvas.
         width: painter.width,
         height: painter.height,
-        child: CustomPaint(
-          child: childOfPaint,
-          painter: painter,
-        ),
+        child: CustomPaint(child: childOfPaint, painter: painter),
       ),
     );
   }

@@ -1,16 +1,19 @@
-# barcode_painter_demo
+# Barcode Painter Workbench
 
-A new Flutter project.
+Explore Code 39 and Code 93 in the browser with editable input, validation,
+checksums, module width, barcode height, canvas width, alignment and style.
+The application consumes the package through its public entry point; the
+encoding and painting logic is not reimplemented in the example.
 
-## Getting Started
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d chrome
+```
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://flutter.dev/docs/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://flutter.dev/docs/cookbook)
-
-For help getting started with Flutter, view our
-[online documentation](https://flutter.dev/docs), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+For a static deployment candidate, run `flutter build web --no-web-resources-cdn`.
+The result lives in `build/web/` and can be served by an ordinary static web
+server. Use a suitable base path if deploying below a site's root. No external
+backend, credentials or paid service is needed. Only the web build has been
+verified for this modernization; native project files are historical.
