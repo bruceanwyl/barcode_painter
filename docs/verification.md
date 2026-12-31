@@ -1,9 +1,6 @@
 # Verification
 
-The legacy package was migrated from Dart 2.1 constraints to the installed
-standalone Flutter 3.47.9 / Dart 3.13.7 SDK. The modern workbench uses the original
-public package entry point. Tests cover the encoding decisions separately from
-raster geometry and widget interaction.
+Verification environment: Flutter 3.47.9 / Dart 3.13.7. The workbench consumes the public package entry point. Tests cover encoding independently of raster geometry and widget interaction.
 
 - Package static analysis: no issues.
 - Package: 20 tests passing, plus the optional rendered-vector export.
