@@ -3,6 +3,25 @@ import 'package:flutter/material.dart';
 
 import '../../i18n/labels.dart';
 
+enum _Format {
+  code39(Labels.code39, ['STAY-2027', 'TEST39', '1234567890', 'invalid?']),
+  code93(Labels.code93, ['STAY-2027', 'TEST93', '1234567890', 'invalid?']),
+  code128(Labels.code128, ['Stay-2027', '12345678', 'A123456B', 'ภาษาไทย']),
+  ean8(Labels.ean8, ['5512345', '55123457', '1234567', 'invalid?']),
+  ean13(Labels.ean13, [
+    '400638133393',
+    '4006381333931',
+    '590123412345',
+    'invalid?',
+  ]),
+  upcA(Labels.upcA, ['03600029145', '036000291452', '01234567890', 'invalid?']),
+  upcE(Labels.upcE, ['0425261', '04252614', '1234567', 'invalid?']);
+
+  final String label;
+  final List<String> examples;
+  const _Format(this.label, this.examples);
+}
+
 class BarcodeWorkbench extends StatefulWidget {
   const BarcodeWorkbench({super.key});
 
@@ -12,7 +31,7 @@ class BarcodeWorkbench extends StatefulWidget {
 
 class _BarcodeWorkbenchState extends State<BarcodeWorkbench> {
   final _data = TextEditingController(text: 'STAY-2027');
-  bool _code93 = true;
+  _Format _format = _Format.code93;
   bool _showText = true;
   double _moduleWidth = 2;
   double _barHeight = 100;
@@ -29,7 +48,7 @@ class _BarcodeWorkbenchState extends State<BarcodeWorkbench> {
 
   void _reset() => setState(() {
     _data.text = 'STAY-2027';
-    _code93 = true;
+    _format = _Format.code93;
     _showText = true;
     _moduleWidth = 2;
     _barHeight = 100;
@@ -39,29 +58,51 @@ class _BarcodeWorkbenchState extends State<BarcodeWorkbench> {
     _foreground = const Color(0xff142822);
   });
 
+  LinearEncoding _linearEncoding() => switch (_format) {
+    _Format.code128 => Code128(_data.text),
+    _Format.ean8 => Ean8(_data.text),
+    _Format.ean13 => Ean13(_data.text),
+    _Format.upcA => UpcA(_data.text),
+    _Format.upcE => UpcE(_data.text),
+    _ => throw StateError('Legacy encoder has a dedicated painter.'),
+  };
+
   BarcodePainter _painter() {
     final value = _data.text;
-    return _code93
-        ? Code93Painter(
-            data: value,
-            lineWidth: _moduleWidth,
-            height: _barHeight,
-            showText: _showText,
-            foregroundColor: _foreground,
-            backgroundColor: Colors.white,
-            horizontalAlignment: _alignment,
-            verticalAlignment: _verticalAlignment,
-          )
-        : Code39Painter(
-            data: value,
-            lineWidth: _moduleWidth,
-            height: _barHeight,
-            showText: _showText,
-            foregroundColor: _foreground,
-            backgroundColor: Colors.white,
-            horizontalAlignment: _alignment,
-            verticalAlignment: _verticalAlignment,
-          );
+    if (_format == _Format.code93) {
+      return Code93Painter(
+        data: value,
+        lineWidth: _moduleWidth,
+        height: _barHeight,
+        showText: _showText,
+        foregroundColor: _foreground,
+        backgroundColor: Colors.white,
+        horizontalAlignment: _alignment,
+        verticalAlignment: _verticalAlignment,
+      );
+    }
+    if (_format == _Format.code39) {
+      return Code39Painter(
+        data: value,
+        lineWidth: _moduleWidth,
+        height: _barHeight,
+        showText: _showText,
+        foregroundColor: _foreground,
+        backgroundColor: Colors.white,
+        horizontalAlignment: _alignment,
+        verticalAlignment: _verticalAlignment,
+      );
+    }
+    return LinearBarcodePainter(
+      encoding: _linearEncoding(),
+      lineWidth: _moduleWidth,
+      height: _barHeight,
+      showText: _showText,
+      foregroundColor: _foreground,
+      backgroundColor: Colors.white,
+      horizontalAlignment: _alignment,
+      verticalAlignment: _verticalAlignment,
+    );
   }
 
   Widget _surface(BuildContext context, Widget child) => Card(
@@ -130,13 +171,23 @@ class _BarcodeWorkbenchState extends State<BarcodeWorkbench> {
       children: [
         Text(Labels.configure, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 20),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text(Labels.code39)),
-            ButtonSegment(value: true, label: Text(Labels.code93)),
+        DropdownButtonFormField<_Format>(
+          key: ValueKey(_format),
+          initialValue: _format,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: Labels.format),
+          items: [
+            for (final format in _Format.values)
+              DropdownMenuItem(value: format, child: Text(format.label)),
           ],
-          selected: {_code93},
-          onSelectionChanged: (value) => setState(() => _code93 = value.first),
+          onChanged: (value) {
+            if (value != null && value != _format) {
+              setState(() {
+                _format = value;
+                _data.text = value.examples.first;
+              });
+            }
+          },
         ),
         const SizedBox(height: 20),
         TextField(
@@ -151,7 +202,7 @@ class _BarcodeWorkbenchState extends State<BarcodeWorkbench> {
         Wrap(
           spacing: 8,
           runSpacing: 6,
-          children: ['STAY-2027', 'TEST93', '1234567890', 'invalid?']
+          children: _format.examples
               .map(
                 (sample) => ActionChip(
                   label: Text(sample),
@@ -265,10 +316,12 @@ class _BarcodeWorkbenchState extends State<BarcodeWorkbench> {
 
   Widget _preview(BuildContext context) {
     final painter = _painter();
-    final code93 = Code93(_data.text);
-    final lines = _code93
-        ? code93.getLinesAsBool()
-        : Code39(_data.text).getLinesAsBool();
+    final code93 = _format == _Format.code93 ? Code93(_data.text) : null;
+    final linear = painter is LinearBarcodePainter ? painter.encoding : null;
+    final lines =
+        code93?.getLinesAsBool() ??
+        linear?.getLinesAsBool() ??
+        Code39(_data.text).getLinesAsBool();
     final ok = !painter.hasError;
     final statusColor = ok ? const Color(0xff196753) : const Color(0xffa52b3d);
     return _surface(
@@ -358,15 +411,23 @@ class _BarcodeWorkbenchState extends State<BarcodeWorkbench> {
                   SizedBox(
                     width: columnWidth,
                     child: _metric(
-                      Labels.checksumC,
-                      _code93 && ok ? '${code93.checkSumC}' : Labels.noChecksum,
+                      code93 != null ? Labels.checksumC : Labels.checksum,
+                      !ok
+                          ? '—'
+                          : code93 != null
+                          ? '${code93.checkSumC}'
+                          : linear?.checksum?.toString() ?? Labels.noChecksum,
                     ),
                   ),
                   SizedBox(
                     width: columnWidth,
                     child: _metric(
-                      Labels.checksumK,
-                      _code93 && ok ? '${code93.checkSumK}' : Labels.noChecksum,
+                      code93 != null ? Labels.checksumK : Labels.encodedValue,
+                      !ok
+                          ? '—'
+                          : code93 != null
+                          ? '${code93.checkSumK}'
+                          : linear?.encodedData ?? _data.text,
                     ),
                   ),
                 ],

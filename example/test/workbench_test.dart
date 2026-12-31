@@ -36,4 +36,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'all seven formats switch to valid sample data and reject invalid data',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const BarcodePainterApp());
+      await tester.pumpAndSettle();
+      var selected = 'CODE 93';
+      for (final entry in {
+        'CODE 39': 'STAY-2027',
+        'CODE 128': 'Stay-2027',
+        'EAN-8': '5512345',
+        'EAN-13': '400638133393',
+        'UPC-A': '03600029145',
+        'UPC-E': '0425261',
+        'CODE 93': 'STAY-2027',
+      }.entries) {
+        await tester.tap(find.text(selected).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entry.key).last);
+        await tester.pumpAndSettle();
+        selected = entry.key;
+        final input = find.byKey(const Key('barcode-input'));
+        expect(tester.widget<TextField>(input).controller!.text, entry.value);
+        expect(find.text('VALID ENCODING'), findsOneWidget, reason: selected);
+        await tester.enterText(input, 'ภาษาไทย');
+        await tester.pumpAndSettle();
+        expect(find.text('INVALID INPUT'), findsOneWidget, reason: selected);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }

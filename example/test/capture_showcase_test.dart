@@ -50,6 +50,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('VALID ENCODING'), findsOneWidget);
+    await tester.tap(find.text('CODE 93').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('EAN-13').last);
+    await tester.pumpAndSettle();
+    expect(find.text('VALID ENCODING'), findsOneWidget);
     // The capture intentionally demonstrates the bar-only layout; the actual
     // browser separately verifies the human-readable text style.
     await tester.tap(find.byType(Switch));
